@@ -1,6 +1,7 @@
 {
   "name": "your-local-appliance-repair",
   "compatibility_date": "2026-11-05",
+  "previews": {},
   "assets": {
     "directory": ".",
     "html_handling": "none",
