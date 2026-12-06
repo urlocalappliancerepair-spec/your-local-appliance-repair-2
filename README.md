@@ -1,14 +1,8 @@
 # Your Local Appliance Repair — launch fixes
 
-## Upload these files
-Unzip the download. Open website-files, select every file inside, and upload them to the ROOT of your existing GitHub repository. Keep the filenames exactly as supplied. Commit with the message: Prepare website for launch. These files replace the matching files and add new pages. No folders need to be uploaded.
+## Development preview
 
-This package has NOT been deployed to Cloudflare or pushed to GitHub by the assistant. If Cloudflare is linked to GitHub, let the deployment finish after your commit. If it is a manual-upload deployment, upload the assets there too.
-
-## Cloudflare deployment
-This is a static website. No build is required. Assets live in the repository root, not dist.
-The included wrangler.jsonc sets the existing Worker name, assets directory '.', HTML handling 'none' to preserve the .html URLs, and custom 404 handling. If your Cloudflare build uses Wrangler, run `npx wrangler deploy` with this configuration. Do not override its assets or routing settings with different command flags. If your deployment uses dashboard direct upload instead, verify the equivalent assets routing settings there. Keep both _headers and _redirects with the files.
-Documentation: https://developers.cloudflare.com/workers/static-assets/routing/static-site-generation/
+Cloudflare builds the `development` branch with `npx wrangler preview`. The Worker entry point is `worker/leads.js`. Wrangler serves the website from `public/` at the original URLs. Keep `_headers` and `_redirects` there. When adding a public asset, add its exact path to `public/.assetsignore`. Keep private files outside `public/`. See [development lead setup](LEADS-SETUP.md) for runtime settings.
 
 ## Fixed in this package
 - 45-day labour warranty; parts coverage varies by the part, throughout the pages and metadata.
