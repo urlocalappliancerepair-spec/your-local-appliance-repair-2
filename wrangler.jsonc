@@ -8,7 +8,8 @@
       "database_id": "169b2913-6199-4c13-bd8f-91a3c46337a9"
     }],
     "vars": {
-      "LEAD_ENVIRONMENT": "development"
+      "LEAD_ENVIRONMENT": "development",
+      "LEAD_FROM_EMAIL": "leads@send.yourlocalappliancerepair.ca"
     }
   },
   "main": "worker/leads.js",
