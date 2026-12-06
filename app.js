@@ -163,6 +163,70 @@
       try { sessionStorage.setItem(popupKey, '1'); } catch {}
     }, 10000);
   }
+  let landingPage = location.pathname;
+  try {
+    const landingKey = 'ylar.leadLandingPath';
+    landingPage = sessionStorage.getItem(landingKey) || landingPage;
+    sessionStorage.setItem(landingKey, landingPage);
+  } catch { /* Use the current path if session storage is unavailable. */ }
+
+  // Explicit rollback mode only. A failed Worker request never falls back to FormSubmit.
+  async function submitLegacyLead(values, leadId, selected, placement, signal) {
+    const payload = {
+      'Request ID': leadId,
+      'Submitted at': new Date().toISOString(),
+      'Form placement': placement,
+      'Your Name': String(values.get('name') || '').trim(),
+      'Your Email': String(values.get('email') || '').trim(),
+      'Your Phone': String(values.get('phone') || '').trim(),
+      'Choose Service': selected,
+      _replyto: String(values.get('email') || '').trim(),
+      _subject: 'New submission from Contact Form — Your Local Appliance Repair',
+      _template: 'table',
+      _honey: '',
+      _url: cleanUrl
+    };
+    if (!payload._replyto) delete payload._replyto;
+    const attribution = readAttribution();
+    for (const [key,value] of Object.entries(attribution)) payload['Campaign ' + key] = value;
+    for (const [key, label] of [['location', 'City / Postal Code'], ['brand', 'Brand'], ['issue', 'Issue']]) {
+      const value = String(values.get(key) || '').trim();
+      if (value) payload[label] = value;
+    }
+
+    const response = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(config.inquiryEmail), {
+      method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+      body: JSON.stringify(payload), signal
+    });
+    const data = await response.json();
+    if (!response.ok || !(data.success === true || data.success === 'true') ||
+        !config.formDeliveryVerified || /activat|confirm.*email/i.test(data.message || '')) {
+      throw new Error('Legacy delivery was not accepted');
+    }
+    return { id: leadId, conversionEligible: false };
+  }
+
+  async function storeLead(values, leadId, placement, signal) {
+    const response = await fetch('/api/leads', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+      body: JSON.stringify({
+        id: leadId, placement, landingPage, consent, attribution: readAttribution(),
+        name: values.get('name'), email: values.get('email'), phone: values.get('phone'),
+        location: values.get('location'), brand: values.get('brand'), issue: values.get('issue'),
+        service: values.get('appliance'), honeypot: values.get('_honey')
+      }),
+      signal
+    });
+    const data = await response.json();
+    if (!response.ok || data.stored !== true || data.id !== leadId) {
+      const error = new Error('Lead storage unconfirmed');
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
   document.querySelectorAll('[data-inquiry-form]').forEach(form => {
     const appliance = form.elements.namedItem('appliance');
     selectService(form, requested);
@@ -184,29 +248,6 @@
       const result = form.querySelector('.form-result');
       const button = form.querySelector('[type="submit"]');
       const show = message => { result.textContent = message; result.hidden = false; result.focus({preventScroll: true}); };
-      leadId = leadId || (window.crypto?.randomUUID?.() || ('request-' + Date.now() + '-' + Math.random().toString(36).slice(2,10)));
-      const selected = appliance.options[appliance.selectedIndex].text;
-      const payload = {
-        'Request ID': leadId,
-        'Submitted at': new Date().toISOString(),
-        'Form placement': form.dataset.placement,
-        'Your Name': String(values.get('name') || '').trim(),
-        'Your Email': String(values.get('email') || '').trim(),
-        'Your Phone': String(values.get('phone') || '').trim(),
-        'Choose Service': selected,
-        _replyto: String(values.get('email') || '').trim(),
-        _subject: 'New submission from Contact Form — Your Local Appliance Repair',
-        _template: 'table',
-        _honey: '',
-        _url: cleanUrl
-      };
-      if (!payload._replyto) delete payload._replyto;
-      const attribution = readAttribution();
-      for (const [key,value] of Object.entries(attribution)) payload['Campaign ' + key] = value;
-      for (const [key, label] of [['location', 'City / Postal Code'], ['brand', 'Brand'], ['issue', 'Issue']]) {
-        const value = String(values.get(key) || '').trim();
-        if (value) payload[label] = value;
-      }
       submitting = true;
       button.disabled = true;
       button.textContent = 'Sending…';
@@ -215,34 +256,33 @@
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 20000);
       try {
-        const response = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(config.inquiryEmail), {
-          method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
-          body: JSON.stringify(payload), signal: controller.signal
-        });
-        const data = await response.json();
-        if (!response.ok || !(data.success === true || data.success === 'true')) throw new Error('Submission was not accepted');
-        // Provider acceptance does not prove inbox delivery. Activation is verified separately.
-        if (!config.formDeliveryVerified || /activat|confirm.*email/i.test(data.message || '')) {
-          show('Online requests are temporarily unavailable. Please call 437-875-2558 so we can help. Your appointment has not been booked.');
-          button.textContent = 'Try again';
-        } else {
-          submitted = true;
-          show('Thank you! Your request has been submitted. We’ll contact you to confirm pricing and availability. Your appointment is not yet booked.');
-          button.textContent = 'Request submitted';
-          // Store no customer contact details. Only a successful provider response reaches this branch.
-          try {
-            sessionStorage.setItem('ylar.confirmedRequest.v1', JSON.stringify({
-              id: leadId, createdAt: Date.now(), appliance: String(values.get('appliance')),
-              placement: form.dataset.placement, page: location.pathname, tracked: false
-            }));
-            location.assign('/thank-you.html');
-          } catch {
-            // If private storage is unavailable, preserve the on-page success confirmation.
-            // Do not manufacture a page-view conversion or retry the accepted request.
-          }
+        leadId ||= crypto.randomUUID();
+        const placement = form.dataset.placement;
+        const confirmation = config.leadSubmissionMode === 'formsubmit'
+          ? await submitLegacyLead(values, leadId, appliance.options[appliance.selectedIndex].text, placement, controller.signal)
+          : await storeLead(values, leadId, placement, controller.signal);
+        submitted = true;
+        show('Thank you! We received your service request. We’ll contact you to confirm availability and appointment details.');
+        button.textContent = 'Request submitted';
+        // The receipt holds only a reference and conversion metadata, never form fields.
+        try {
+          sessionStorage.setItem('ylar.confirmedRequest.v1', JSON.stringify({
+            id: confirmation.id, createdAt: Date.now(), appliance: String(values.get('appliance')),
+            placement, page: location.pathname, tracked: false,
+            conversionEligible: confirmation.conversionEligible === true
+          }));
+          location.assign('/thank-you.html');
+        } catch {
+          // Keep the confirmed message visible if session storage is unavailable.
         }
-      } catch {
-        show('We couldn’t confirm your submission. Your details are still here. Please call 437-875-2558, or try again. If you already received a response, do not resubmit.');
+      } catch (error) {
+        if (error.status === 400) {
+          show('Please check your contact details and selected service, then try again. Your details are still here.');
+        } else if (error.status === 429) {
+          show('Too many requests were sent recently. Wait a few minutes or call 437-875-2558. Your details are still here.');
+        } else {
+          show('We couldn’t confirm your submission. Your details are still here. You can try again or call 437-875-2558.');
+        }
         button.textContent = 'Try again';
       } finally {
         clearTimeout(timeout);
@@ -266,7 +306,7 @@
     if (unconfirmed) unconfirmed.hidden = true;
     const reference = document.getElementById('request-reference');
     if (reference) reference.textContent = receipt.id;
-    if (receipt.tracked || !configured || !['accepted','all'].includes(consent)) return;
+    if (receipt.tracked || receipt.conversionEligible !== true || location.hostname !== 'yourlocalappliancerepair.ca' || !configured || !['accepted','all'].includes(consent)) return;
     // Persist first: refreshes, back navigation and duplicate page loads must not count new leads.
     try {
       sessionStorage.setItem('ylar.confirmedRequest.v1', JSON.stringify({...receipt, tracked: true}));

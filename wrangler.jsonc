@@ -2,8 +2,11 @@
   "name": "your-local-appliance-repair",
   "compatibility_date": "2026-11-05",
   "previews": {},
+  "main": "worker/leads.js",
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/leads", "/api/leads/*"],
     "html_handling": "none",
     "not_found_handling": "404-page"
   }

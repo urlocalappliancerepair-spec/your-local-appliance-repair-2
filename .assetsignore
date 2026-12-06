@@ -1,0 +1,7 @@
+/worker/
+/migrations/
+/LEADS-SETUP.md
+/.dev.vars*
+/.env*
+/.wrangler/
+/wrangler*.jsonc
