@@ -148,6 +148,7 @@
   if (popup && !shown && !/privacy|404|thank-you/.test(location.pathname)) {
     autoTimer = setTimeout(() => {
       if (document.hidden || document.activeElement?.closest('form') || location.hash === '#request') return;
+      if (document.body.classList.contains('homepage') && matchMedia('(max-width: 760px)').matches) return;
       const nudge = document.createElement('aside');
       nudge.className = 'service-nudge';
       nudge.setAttribute('aria-label', 'Service request');
