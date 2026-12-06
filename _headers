@@ -3,7 +3,7 @@
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-https://your-local-appliance-repair.urlocalappliancerepair.workers.dev/*
+https://:worker.:account.workers.dev/*
   X-Robots-Tag: noindex
 /404.html
   X-Robots-Tag: noindex

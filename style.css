@@ -99,3 +99,5 @@ a.home-rating:hover{text-decoration:underline}
 @media(max-width:760px){
   .home-header-actions{display:none}
 }
+
+.form-privacy a{text-decoration:underline;text-underline-offset:2px}

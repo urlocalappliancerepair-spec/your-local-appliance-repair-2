@@ -45,8 +45,9 @@
 /orangeville/ /service-areas-orangeville.html 301
 /oven-repair /services-oven-repair.html 301
 /oven-repair/ /services-oven-repair.html 301
-/privacy-policy /privacy.html 301
-/privacy-policy/ /privacy.html 301
+/privacy-policy /privacy.html 200
+/privacy-policy/ /privacy-policy 301
+/privacy.html /privacy-policy 301
 /refrigerator-repair /services-refrigerator-repair.html 301
 /refrigerator-repair/ /services-refrigerator-repair.html 301
 /refrigerator-repair-brampton /services-refrigerator-repair.html 301
