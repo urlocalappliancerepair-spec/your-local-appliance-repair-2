@@ -4,32 +4,15 @@ The site submits to `POST /api/leads`. The Worker confirms only after writing to
 
 ## D1 and the development preview
 
-1. In Cloudflare, open **Storage & databases → D1 → Create database**. Name it `ylap-leads-dev`. Open it and copy its database ID from **Overview**.
-2. From the repository root, with Wrangler authenticated to the same Cloudflare account, create the tables:
+1. In Cloudflare, open **Storage & databases → D1 → ylap-leads-dev → Overview**. Confirm its ID is `169b2913-6199-4c13-bd8f-91a3c46337a9`.
+2. Open the database's **Console** and run `SELECT name FROM sqlite_schema WHERE type = 'table' AND name IN ('leads', 'lead_rate_limits');`. If neither table exists, apply [0001_leads.sql](migrations/0001_leads.sql) through that console, or run the following from the repository root on `development`, authenticated to the same Cloudflare account:
 
    ```sh
    npx wrangler d1 execute ylap-leads-dev --remote --file migrations/0001_leads.sql
    ```
 
-   Or open the database's **Console** and run the statements in [0001_leads.sql](migrations/0001_leads.sql) in order. Use one method on a new database. The dashboard console also provides account-controlled access to inspect leads and notification status.
-3. Under **Workers & Pages → your Worker → Previews**, open the development preview. Add D1 database binding `LEADS` pointing to `ylap-leads-dev` in the preview configuration. If the dashboard offers only **Preview base configuration**, those settings apply to the Worker's previews. Use that setting only if all those previews are allowed to share this development database. Otherwise put the binding under the **top-level `previews` block** in `wrangler.jsonc` on `development` only:
-
-   ```json
-   "previews": {
-     "d1_databases": [{
-       "binding": "LEADS",
-       "database_name": "ylap-leads-dev",
-       "database_id": "YOUR_DEVELOPMENT_DATABASE_ID"
-     }],
-     "vars": {
-       "LEAD_ENVIRONMENT": "development",
-       "LEAD_FROM_EMAIL": "Your Local Appliance Repair <leads@YOUR_VERIFIED_DOMAIN>",
-       "LEAD_RETENTION_DAYS": "30"
-     }
-   }
-   ```
-
-   The database ID and the sender address are configuration, not API credentials. Replace both placeholders before building. Add the same variables under **Variables and Secrets** if configuring via the preview dashboard instead. Leave production bindings alone. Keep the Workers Builds non-production command as `npx wrangler preview`.
+   Use one method, then rerun the query and confirm both tables appear. If both already exist, skip the migration. If only one exists, inspect the schema before running any further SQL.
+3. The `previews` block in `wrangler.jsonc` supplies the `LEADS` binding to `ylap-leads-dev` and sets `LEAD_ENVIRONMENT` to `development`. No duplicate dashboard binding is needed. In **Workers & Pages → your Worker → Settings → Builds**, confirm the non-production deploy command is `npx wrangler preview`. In **Previews**, use the `development` preview for the steps below.
 4. In the development preview's **Variables and Secrets**, add encrypted secrets `LEAD_RATE_LIMIT_KEY` (generate a random value with `openssl rand -hex 32`) and `RESEND_API_KEY`. If that UI is unavailable, from the development checkout run the interactive commands below, using the exact Worker and Preview names shown in Cloudflare. These update only the named Preview and create a preview deployment:
 
    ```sh
@@ -43,7 +26,7 @@ The site submits to `POST /api/leads`. The Worker confirms only after writing to
 
 1. In Resend, open **Domains → Add Domain**. Use an approved sending domain or dedicated subdomain. Copy the DNS records Resend provides.
 2. After the domain owner approves the DNS change, add those exact records in the domain's DNS dashboard. Keep existing MX, SPF and other email records intact. Use Resend's **Verify DNS Records** button and wait for the domain to show **Verified**.
-3. In **API Keys → Create API Key**, select **Sending access** and scope the key to the verified domain if available. Store it as `RESEND_API_KEY` in Cloudflare. Set `LEAD_FROM_EMAIL` to an address on that verified domain. The recipient is `urlocalappliancerepair@gmail.com`.
+3. In **API Keys → Create API Key**, select **Sending access** and scope the key to the verified domain if available. Store it as `RESEND_API_KEY` in Cloudflare. Set `LEAD_FROM_EMAIL` in the development preview variables to an address on that verified domain. If setting it from the repository, add it to `previews.vars` in `wrangler.jsonc` on `development`. The recipient is `urlocalappliancerepair@gmail.com`.
 4. Submit a clearly marked test lead to the development site. Compare its reference and stored details in the D1 console, check the Resend email activity and confirm the actual inbox received the message. D1 status `sent` means Resend accepted the request. The activity log and inbox establish delivery.
 
 ## Scheduled retries and retention
@@ -60,7 +43,7 @@ The preview does the first send after storage. Configure a separate development-
   "d1_databases": [{
     "binding": "LEADS",
     "database_name": "ylap-leads-dev",
-    "database_id": "YOUR_DEVELOPMENT_DATABASE_ID"
+    "database_id": "169b2913-6199-4c13-bd8f-91a3c46337a9"
   }],
   "vars": {
     "LEAD_ENVIRONMENT": "development",

@@ -1,7 +1,16 @@
 {
   "name": "your-local-appliance-repair",
   "compatibility_date": "2026-11-05",
-  "previews": {},
+  "previews": {
+    "d1_databases": [{
+      "binding": "LEADS",
+      "database_name": "ylap-leads-dev",
+      "database_id": "169b2913-6199-4c13-bd8f-91a3c46337a9"
+    }],
+    "vars": {
+      "LEAD_ENVIRONMENT": "development"
+    }
+  },
   "main": "worker/leads.js",
   "assets": {
     "directory": ".",
