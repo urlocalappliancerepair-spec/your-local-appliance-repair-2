@@ -83,3 +83,19 @@ a.home-rating:hover{text-decoration:underline}
   .home-hero .hero-copy .hero-promise{font-size:16px}
 }
 .brand-viewport:has(.brand-list[aria-hidden="true"]){scrollbar-width:none}
+.home-header-actions{display:flex;align-items:stretch;gap:8px;flex-shrink:0}
+.header-book{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:0 17px;border:1px solid transparent;border-radius:7px;background:var(--blue);color:#fff;font-size:14px;font-weight:700;transition:background .2s}
+.header-book:hover{background:#0e588a}
+.section-heading.home-section-heading{display:block}
+.home-section-heading>p{margin:10px 0 0;max-width:none}
+.brand-list li{text-align:center;padding-inline:8px}
+.brand-list img.brand-symbol-mark{width:46px;height:46px}
+.bosch-brand span{color:#a80018}
+@media(min-width:761px) and (max-width:1050px){
+  .homepage .navigation{width:calc(100% - 36px);gap:12px}
+  .homepage .navigation nav{gap:12px}
+  .header-book{padding-inline:10px;font-size:12px}
+}
+@media(max-width:760px){
+  .home-header-actions{display:none}
+}

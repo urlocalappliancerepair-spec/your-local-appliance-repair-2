@@ -21,6 +21,7 @@ let inView = false;
 let frame = 0;
 let lastTime = 0;
 let position = 0;
+let renderedPosition = 0;
 
 function updateCarousel() {
   const enabled = !reducedMotion.matches && brands.offsetWidth > brandsViewport.clientWidth;
@@ -31,20 +32,21 @@ function updateCarousel() {
 }
 
 function scrollBrands(time) {
-  const width = brands.offsetWidth;
   const canScroll = duplicateBrands.isConnected && inView;
   if (!canScroll) {
     frame = 0;
     lastTime = 0;
     return;
   }
-  if (userPaused || hovered || brandsViewport.matches(':focus-within') || time < interactingUntil) {
-    position = brandsViewport.scrollLeft;
-  } else {
-    if (Math.abs(position - brandsViewport.scrollLeft) > 1) position = brandsViewport.scrollLeft;
-    position = (position + Math.min(time - (lastTime || time), 50) * 0.034) % width;
+  const scrollLeft = brandsViewport.scrollLeft;
+  if (scrollLeft !== renderedPosition) position = scrollLeft;
+  if (!userPaused && !hovered && !brandsViewport.matches(':focus-within') && time >= interactingUntil) {
+    // Wrap at the exact start of the second copy, including the gap between sets.
+    const repeatAt = duplicateBrands.getBoundingClientRect().left - brands.getBoundingClientRect().left;
+    position = (position + Math.min(time - (lastTime || time), 50) * 0.034) % repeatAt;
     brandsViewport.scrollLeft = position;
   }
+  renderedPosition = brandsViewport.scrollLeft;
   lastTime = time;
   frame = requestAnimationFrame(scrollBrands);
 }
