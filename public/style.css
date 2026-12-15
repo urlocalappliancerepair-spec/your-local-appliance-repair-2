@@ -101,3 +101,38 @@ a.home-rating:hover{text-decoration:underline}
 }
 
 .form-privacy a{text-decoration:underline;text-underline-offset:2px}
+
+
+/* Cookie preferences redesign */
+.cookie-banner > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.cookie-banner > div[hidden] {
+    display: none;
+}
+.cookie-banner #accept-marketing,
+.cookie-banner #decline-cookies {
+    background: var(--ink);
+    color: #fff;
+    flex: 1;
+    min-height: 44px;
+    font-weight: 600;
+}
+.cookie-customize {
+    margin-top: 14px;
+}
+.cookie-customize summary {
+    cursor: pointer;
+    font-size: 13px;
+    text-decoration: underline;
+}
+.cookie-customize p {
+    margin: 10px 0;
+}
+.cookie-banner #accept-cookies {
+    background: white;
+    color: var(--ink);
+    min-height: 44px;
+}
