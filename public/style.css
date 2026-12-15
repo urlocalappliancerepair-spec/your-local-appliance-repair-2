@@ -136,3 +136,16 @@ a.home-rating:hover{text-decoration:underline}
     color: var(--ink);
     min-height: 44px;
 }
+
+/* Cookie consent button colours */
+.cookie-banner #accept-marketing {
+    background: #1175ad;
+    border-color: #1175ad;
+    color: #fff;
+}
+
+.cookie-banner #decline-cookies {
+    background: #fff;
+    border: 1px solid #27465d;
+    color: #27465d;
+}
