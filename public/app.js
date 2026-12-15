@@ -67,6 +67,7 @@
     else window.gtag?.('event', event, {...allowed, page_location: cleanUrl, page_referrer: referrerOrigin});
   }
   function loadAnalytics() {
+    if (location.hostname !== 'yourlocalappliancerepair.ca') return;
     if (loaded || !configured || !['accepted','all'].includes(consent)) return;
     loaded = true;
     window.gtag = function() { window.dataLayer.push(arguments); };
@@ -81,6 +82,21 @@
       const campaign = readAttribution();
       window.gtag('config', config.gaMeasurementId, {send_page_view: false, page_location: cleanUrl, page_referrer: referrerOrigin, allow_google_signals: consent === 'all', allow_ad_personalization_signals: false, campaign_source: campaign.utm_source, campaign_medium: campaign.utm_medium, campaign_name: campaign.utm_campaign, campaign_content: campaign.utm_content, campaign_term: campaign.utm_term});
       if (consent === 'all' && /^AW-[0-9]+$/.test(config.googleAdsId || '')) window.gtag('config', config.googleAdsId);
+      if (consent === 'all' && /^AW-[0-9]+$/.test(config.googleAdsId || '') && /^[A-Za-z0-9_-]+$/.test(config.googleAdsCallLabel || '') && config.googleAdsPhoneNumber) {
+        window.gtag('config', config.googleAdsId + '/' + config.googleAdsCallLabel, {
+          phone_conversion_number: config.googleAdsPhoneNumber,
+          phone_conversion_callback: function(formattedNumber, mobileNumber) {
+            if (!/^\+?[0-9]+$/.test(mobileNumber || '') || !formattedNumber) return;
+            document.querySelectorAll('a[href="tel:+14378752558"]').forEach(link => {
+              link.setAttribute('href', 'tel:' + mobileNumber);
+              const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+              while (walker.nextNode()) {
+                walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(/\(437\) 875-2558|437-875-2558|4378752558/g, formattedNumber);
+              }
+            });
+          }
+        });
+      }
       const script = document.createElement('script'); script.async = true;
       script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(config.gaMeasurementId); document.head.appendChild(script);
       track('page_view', {page_path: location.pathname});
