@@ -307,6 +307,9 @@
         form.removeAttribute('aria-busy');
       }
     });
+    // Leave the native submit control disabled until its safe JS handler is attached.
+    form.querySelector('[type="submit"]').disabled = false;
+    form.querySelector('.form-unavailable')?.remove();
   });
   function confirmThankYou() {
     if (!/^\/thank-you(?:\.html)?\/?$/.test(location.pathname)) return;
