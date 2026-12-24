@@ -64,7 +64,7 @@
       if (typeof fields[key] === 'string') allowed[key] = fields[key].slice(0, 100);
     }
     if (/^GTM-[A-Z0-9]+$/.test(config.gtmContainerId || '')) window.dataLayer.push({event, ...allowed});
-    else window.gtag?.('event', event, {...allowed, page_location: cleanUrl, page_referrer: referrerOrigin});
+    else window.gtag?.('event', event, {...allowed, send_to: config.gaMeasurementId, page_location: cleanUrl, page_referrer: referrerOrigin});
   }
   function loadAnalytics() {
     if (location.hostname !== 'yourlocalappliancerepair.ca') return;
