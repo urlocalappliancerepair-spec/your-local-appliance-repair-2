@@ -1,5 +1,11 @@
 {
   "name": "your-local-appliance-repair-2",
+  "workers_dev": true,
+  "preview_urls": true,
+  "routes": [{
+    "pattern": "yourlocalappliancerepair.ca",
+    "custom_domain": true
+  }],
   "compatibility_date": "2026-11-05",
   "d1_databases": [{
     "binding": "LEADS",
